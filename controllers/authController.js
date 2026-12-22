@@ -10,28 +10,29 @@ const signToken = (user) =>
 const formatUser = (user) => ({
   id: user._id,
   name: user.name,
-  email: user.email,
+  regNo: user.regNo,
   role: user.role,
   createdAt: user.createdAt,
 });
 
 /**
- * Role 1: Register a new user account.
+ * Role 1: Register a new student account.
  * POST /api/auth/register
  */
 const register = async (req, res, next) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, regNo, password } = req.body;
+    const normalizedRegNo = regNo.trim().toUpperCase();
 
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({ regNo: normalizedRegNo });
     if (existingUser) {
-      return next(new AppError('An account with this email already exists', 409));
+      return next(new AppError('An account with this registration number already exists', 409));
     }
 
     // Public registration only creates student accounts
     const user = await User.create({
       name,
-      email,
+      regNo: normalizedRegNo,
       password,
       role: 'student',
     });
@@ -49,16 +50,17 @@ const register = async (req, res, next) => {
 };
 
 /**
- * Role 1: Authenticate user and issue JWT.
+ * Role 1 & 2: Authenticate user and issue JWT.
  * POST /api/auth/login
  */
 const login = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const { regNo, password } = req.body;
+    const normalizedRegNo = regNo.trim().toUpperCase();
 
-    const user = await User.findOne({ email }).select('+password');
+    const user = await User.findOne({ regNo: normalizedRegNo }).select('+password');
     if (!user || !(await user.comparePassword(password))) {
-      return next(new AppError('Invalid email or password', 401));
+      return next(new AppError('Invalid registration number or password', 401));
     }
 
     const token = signToken(user);

@@ -3,7 +3,7 @@ const Submission = require('../models/Submission');
 const { AppError } = require('../middleware/errorHandler');
 
 /**
- * Role 4: Student submits work for an assignment.
+ * Role 4 & 5: Student submits or resubmits work for an assignment.
  * POST /api/assignments/:id/submissions
  */
 const submitAssignment = async (req, res, next) => {
@@ -51,7 +51,7 @@ const submitAssignment = async (req, res, next) => {
 
     await submission.populate([
       { path: 'assignment', select: 'title deadline maxScore status' },
-      { path: 'student', select: 'name email' },
+      { path: 'student', select: 'name regNo' },
     ]);
 
     res.status(isResubmission ? 200 : 201).json({
@@ -64,8 +64,7 @@ const submitAssignment = async (req, res, next) => {
 };
 
 /**
- * Role 4: View submissions for a specific assignment.
- * Instructors/admins see all submissions; students see only their own.
+ * Role 4: Faculty views all submissions for a specific assignment.
  * GET /api/assignments/:id/submissions
  */
 const getSubmissionsForAssignment = async (req, res, next) => {
@@ -75,14 +74,9 @@ const getSubmissionsForAssignment = async (req, res, next) => {
       return next(new AppError('Assignment not found', 404));
     }
 
-    const query = { assignment: assignment._id };
-    if (req.user.role === 'student') {
-      query.student = req.user._id;
-    }
-
-    const submissions = await Submission.find(query)
-      .populate('student', 'name email')
-      .populate('gradedBy', 'name email')
+    const submissions = await Submission.find({ assignment: assignment._id })
+      .populate('student', 'name regNo')
+      .populate('gradedBy', 'name regNo')
       .sort({ submittedAt: -1 });
 
     res.status(200).json({
@@ -103,7 +97,7 @@ const getMySubmissions = async (req, res, next) => {
   try {
     const submissions = await Submission.find({ student: req.user._id })
       .populate('assignment', 'title deadline maxScore status')
-      .populate('gradedBy', 'name email')
+      .populate('gradedBy', 'name regNo')
       .sort({ submittedAt: -1 });
 
     res.status(200).json({
@@ -117,15 +111,15 @@ const getMySubmissions = async (req, res, next) => {
 };
 
 /**
- * Roles 4 & 5: Get a single submission by ID (owner student, instructor, or admin).
+ * Roles 4 & 5: Get a single submission by ID (owner student or faculty).
  * GET /api/assignments/submissions/:submissionId
  */
 const getSubmissionById = async (req, res, next) => {
   try {
     const submission = await Submission.findById(req.params.submissionId)
       .populate('assignment', 'title deadline maxScore status')
-      .populate('student', 'name email')
-      .populate('gradedBy', 'name email');
+      .populate('student', 'name regNo')
+      .populate('gradedBy', 'name regNo');
 
     if (!submission) {
       return next(new AppError('Submission not found', 404));
@@ -146,18 +140,18 @@ const getSubmissionById = async (req, res, next) => {
 };
 
 /**
- * Role 5: Instructor or admin grades a student's submission.
+ * Role 5: Faculty grades a student's submission.
  * PATCH /api/assignments/submissions/:submissionId/grade
  */
 const gradeSubmission = async (req, res, next) => {
   try {
-    const submission = await Submission.findById(req.params.submissionId).populate('assignment');
-    if (!submission) {
+    const existing = await Submission.findById(req.params.submissionId).populate('assignment');
+    if (!existing) {
       return next(new AppError('Submission not found', 404));
     }
 
     const { score, feedback } = req.body;
-    const maxScore = submission.assignment ? submission.assignment.maxScore : 100;
+    const maxScore = existing.assignment ? existing.assignment.maxScore : 100;
 
     if (score > maxScore) {
       return next(
@@ -165,17 +159,23 @@ const gradeSubmission = async (req, res, next) => {
       );
     }
 
-    submission.score = score;
-    submission.feedback = feedback !== undefined ? feedback : submission.feedback;
-    submission.status = 'graded';
-    submission.gradedBy = req.user._id;
-    submission.gradedAt = new Date();
+    const updates = {
+      score,
+      status: 'graded',
+      gradedBy: req.user._id,
+      gradedAt: new Date(),
+    };
+    if (feedback !== undefined) {
+      updates.feedback = feedback;
+    }
 
-    await submission.save();
-    await submission.populate([
+    const submission = await Submission.findByIdAndUpdate(req.params.submissionId, updates, {
+      new: true,
+      runValidators: true,
+    }).populate([
       { path: 'assignment', select: 'title deadline maxScore status' },
-      { path: 'student', select: 'name email' },
-      { path: 'gradedBy', select: 'name email' },
+      { path: 'student', select: 'name regNo' },
+      { path: 'gradedBy', select: 'name regNo' },
     ]);
 
     res.status(200).json({

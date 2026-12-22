@@ -16,6 +16,7 @@ const submissionSchema = new mongoose.Schema(
     },
     content: {
       type: String,
+      required: [true, 'Submission content is required'],
       trim: true,
       maxlength: [10000, 'Submission content cannot exceed 10000 characters'],
     },

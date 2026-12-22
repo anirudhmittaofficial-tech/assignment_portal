@@ -4,7 +4,7 @@ const { AppError } = require('../middleware/errorHandler');
 
 const ensureCanModifyAssignment = (assignment, user) => {
   const isOwner = assignment.createdBy.toString() === user._id.toString();
-  if (!isOwner && user.role !== 'admin') {
+  if (!isOwner) {
     throw new AppError('Forbidden: you do not have permission to modify this assignment', 403);
   }
 };
@@ -21,7 +21,7 @@ const getAssignments = async (req, res, next) => {
     }
 
     const assignments = await Assignment.find(filter)
-      .populate('createdBy', 'name email role')
+      .populate('createdBy', 'name regNo role')
       .sort({ deadline: 1 });
 
     res.status(200).json({
@@ -42,7 +42,7 @@ const getAssignmentById = async (req, res, next) => {
   try {
     const assignment = await Assignment.findById(req.params.id).populate(
       'createdBy',
-      'name email role'
+      'name regNo role'
     );
 
     if (!assignment) {
@@ -59,7 +59,7 @@ const getAssignmentById = async (req, res, next) => {
 };
 
 /**
- * Role 4: Create a new assignment (instructor or admin).
+ * Role 4: Create a new assignment (faculty only).
  * POST /api/assignments
  */
 const createAssignment = async (req, res, next) => {
@@ -75,7 +75,7 @@ const createAssignment = async (req, res, next) => {
       createdBy: req.user._id,
     });
 
-    await assignment.populate('createdBy', 'name email role');
+    await assignment.populate('createdBy', 'name regNo role');
 
     res.status(201).json({
       success: true,
@@ -87,27 +87,30 @@ const createAssignment = async (req, res, next) => {
 };
 
 /**
- * Role 4: Update an existing assignment (creator or admin).
+ * Role 4: Update an existing assignment (creator faculty only).
  * PUT /api/assignments/:id
  */
 const updateAssignment = async (req, res, next) => {
   try {
-    const assignment = await Assignment.findById(req.params.id);
-    if (!assignment) {
+    const existing = await Assignment.findById(req.params.id);
+    if (!existing) {
       return next(new AppError('Assignment not found', 404));
     }
 
-    ensureCanModifyAssignment(assignment, req.user);
+    ensureCanModifyAssignment(existing, req.user);
 
     const allowedFields = ['title', 'description', 'deadline', 'maxScore', 'status'];
+    const updates = {};
     for (const field of allowedFields) {
       if (req.body[field] !== undefined) {
-        assignment[field] = req.body[field];
+        updates[field] = req.body[field];
       }
     }
 
-    await assignment.save();
-    await assignment.populate('createdBy', 'name email role');
+    const assignment = await Assignment.findByIdAndUpdate(req.params.id, updates, {
+      new: true,
+      runValidators: true,
+    }).populate('createdBy', 'name regNo role');
 
     res.status(200).json({
       success: true,
@@ -119,7 +122,7 @@ const updateAssignment = async (req, res, next) => {
 };
 
 /**
- * Role 4: Delete an assignment and its submissions (creator or admin).
+ * Role 4: Delete an assignment and its submissions (creator faculty only).
  * DELETE /api/assignments/:id
  */
 const deleteAssignment = async (req, res, next) => {

@@ -8,21 +8,21 @@ const seedFaculty = async () => {
   try {
     await connectDB();
 
-    const email = process.env.SEED_FACULTY_EMAIL || 'faculty@portal.edu';
+    const regNo = (process.env.SEED_FACULTY_REGNO || 'FAC001').toUpperCase();
     const password = process.env.SEED_FACULTY_PASSWORD || 'Faculty@123';
     const name = process.env.SEED_FACULTY_NAME || 'Dr. Faculty';
 
-    const existing = await User.findOne({ email });
+    const existing = await User.findOne({ regNo });
     if (existing) {
-      console.log(`Faculty account already exists: ${existing.email} (role: ${existing.role})`);
+      console.log(`Faculty account already exists: ${existing.regNo} (role: ${existing.role})`);
     } else {
       const faculty = await User.create({
         name,
-        email,
+        regNo,
         password,
         role: 'faculty',
       });
-      console.log(`Seeded faculty account: ${faculty.email} (role: ${faculty.role})`);
+      console.log(`Seeded faculty account: ${faculty.regNo} (role: ${faculty.role})`);
     }
   } catch (err) {
     console.error(`Seed failed: ${err.message}`);

@@ -34,7 +34,7 @@ A RESTful assignment submission portal backend built for managing coursework, en
    ```bash
    npm run seed
    ```
-   *(Default seeded credentials: `faculty@portal.edu` / `Faculty@123`, configurable via `SEED_FACULTY_*` env vars.)*
+   *(Default seeded credentials: `regNo: "FAC001"` / `Faculty@123`, configurable via `SEED_FACULTY_*` env vars.)*
 
 4. **Start the server**
    ```bash
@@ -59,9 +59,9 @@ A RESTful assignment submission portal backend built for managing coursework, en
 
 ### `User` (`models/User.js`)
 - `name` (`String`, required, 2–100 chars)
-- `email` (`String`, required, unique, lowercase)
+- `regNo` (`String`, required, unique, uppercase)
 - `password` (`String`, required, min 6 chars, hashed via `pre('save')` hook, `select: false`)
-- `role` (`String`, enum: `'student' | 'faculty' | 'admin'`, default `'student'`)
+- `role` (`String`, enum: `'student' | 'faculty'`, default `'student'`)
 - `comparePassword(candidatePassword)` instance method
 
 ### `Assignment` (`models/Assignment.js`)
@@ -75,7 +75,7 @@ A RESTful assignment submission portal backend built for managing coursework, en
 ### `Submission` (`models/Submission.js`)
 - `assignment` (`ObjectId` ref `Assignment`, required)
 - `student` (`ObjectId` ref `User`, required)
-- `content` (`String`, max 10000 chars)
+- `content` (`String`, required, max 10000 chars)
 - `fileUrl` (`String`, valid URL)
 - `status` (`String`, enum: `'submitted' | 'late' | 'graded'`, default `'submitted'`)
 - `submittedAt` (`Date`)
@@ -104,15 +104,15 @@ All `/api/assignments` endpoints require `Authorization: Bearer <token>`.
 | Method | Path | Role | Description |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/assignments` | Authenticated | List all assignments (optional `?status=open\|closed`) |
-| `POST` | `/api/assignments` | `faculty`, `admin` | Create a new assignment |
+| `POST` | `/api/assignments` | `faculty` | Create a new assignment |
 | `GET` | `/api/assignments/:id` | Authenticated | Get a single assignment by ID |
-| `PUT` | `/api/assignments/:id` | Owner `faculty`, `admin` | Update an assignment |
-| `DELETE` | `/api/assignments/:id` | Owner `faculty`, `admin` | Delete an assignment and its submissions |
-| `POST` | `/api/assignments/:id/submissions` | `student` | Submit or resubmit work (`content` and/or `fileUrl`) |
-| `GET` | `/api/assignments/:id/submissions` | Authenticated | `faculty`/`admin` see all; `student` sees own |
+| `PUT` | `/api/assignments/:id` | Owner `faculty` | Update an assignment |
+| `DELETE` | `/api/assignments/:id` | Owner `faculty` | Delete an assignment and its submissions |
+| `POST` | `/api/assignments/:id/submissions` | `student` | Submit or resubmit work (`content`, optional `fileUrl`) |
+| `GET` | `/api/assignments/:id/submissions` | `faculty` | List all submissions for an assignment |
 | `GET` | `/api/assignments/submissions/me` | `student` | List all submissions by the logged-in student |
-| `GET` | `/api/assignments/submissions/:submissionId` | Owner `student`, `faculty`, `admin` | Get a single submission by ID |
-| `PATCH` | `/api/assignments/submissions/:submissionId/grade` | `faculty`, `admin` | Grade a submission (`score`, optional `feedback`) |
+| `GET` | `/api/assignments/submissions/:submissionId` | Owner `student`, `faculty` | Get a single submission by ID |
+| `PATCH` | `/api/assignments/submissions/:submissionId/grade` | `faculty` | Grade a submission (`score`, optional `feedback`) |
 
 ## The Three Business Rules
 

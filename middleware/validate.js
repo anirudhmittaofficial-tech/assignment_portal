@@ -1,6 +1,5 @@
 const mongoose = require('mongoose');
 const { body, validationResult } = require('express-validator');
-const { USER_ROLES } = require('../models/User');
 const { ASSIGNMENT_STATUSES } = require('../models/Assignment');
 const { AppError } = require('./errorHandler');
 
@@ -37,33 +36,25 @@ const validateRegister = [
     .withMessage('Name is required')
     .isLength({ min: 2, max: 100 })
     .withMessage('Name must be between 2 and 100 characters'),
-  body('email')
+  body('regNo')
     .trim()
     .notEmpty()
-    .withMessage('Email is required')
-    .isEmail()
-    .withMessage('Please provide a valid email')
-    .normalizeEmail(),
+    .withMessage('Registration number is required')
+    .toUpperCase(),
   body('password')
     .notEmpty()
     .withMessage('Password is required')
     .isLength({ min: 6 })
     .withMessage('Password must be at least 6 characters'),
-  body('role')
-    .optional()
-    .isIn(USER_ROLES)
-    .withMessage(`Role must be one of: ${USER_ROLES.join(', ')}`),
   handleValidationErrors,
 ];
 
 const validateLogin = [
-  body('email')
+  body('regNo')
     .trim()
     .notEmpty()
-    .withMessage('Email is required')
-    .isEmail()
-    .withMessage('Please provide a valid email')
-    .normalizeEmail(),
+    .withMessage('Registration number is required')
+    .toUpperCase(),
   body('password').notEmpty().withMessage('Password is required'),
   handleValidationErrors,
 ];
@@ -140,8 +131,9 @@ const validateUpdateAssignment = [
 
 const validateCreateSubmission = [
   body('content')
-    .optional()
     .trim()
+    .notEmpty()
+    .withMessage('Submission content is required')
     .isLength({ max: 10000 })
     .withMessage('Content cannot exceed 10000 characters'),
   body('fileUrl')
@@ -149,14 +141,6 @@ const validateCreateSubmission = [
     .trim()
     .isURL({ require_protocol: true })
     .withMessage('fileUrl must be a valid URL including protocol (http/https)'),
-  body().custom((value) => {
-    const hasContent = typeof value.content === 'string' && value.content.trim().length > 0;
-    const hasFile = typeof value.fileUrl === 'string' && value.fileUrl.trim().length > 0;
-    if (!hasContent && !hasFile) {
-      throw new Error('Either content or fileUrl must be provided');
-    }
-    return true;
-  }),
   handleValidationErrors,
 ];
 

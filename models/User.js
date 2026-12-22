@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
-const USER_ROLES = ['student', 'faculty', 'admin'];
+const USER_ROLES = ['student', 'faculty'];
 
 const userSchema = new mongoose.Schema(
   {
@@ -12,13 +12,12 @@ const userSchema = new mongoose.Schema(
       minlength: [2, 'Name must be at least 2 characters'],
       maxlength: [100, 'Name cannot exceed 100 characters'],
     },
-    email: {
+    regNo: {
       type: String,
-      required: [true, 'Email is required'],
+      required: [true, 'Registration number is required'],
       unique: true,
-      lowercase: true,
       trim: true,
-      match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email address'],
+      uppercase: true,
     },
     password: {
       type: String,
@@ -30,7 +29,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: {
         values: USER_ROLES,
-        message: 'Role must be student, faculty, or admin',
+        message: 'Role must be student or faculty',
       },
       default: 'student',
     },

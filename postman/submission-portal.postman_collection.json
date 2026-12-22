@@ -37,7 +37,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Test Student\",\n  \"email\": \"student@portal.edu\",\n  \"password\": \"Student@123\"\n}"
+              "raw": "{\n  \"name\": \"Test Student\",\n  \"regNo\": \"STU001\",\n  \"password\": \"Student@123\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/auth/register",
@@ -81,7 +81,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"student@portal.edu\",\n  \"password\": \"Student@123\"\n}"
+              "raw": "{\n  \"regNo\": \"STU001\",\n  \"password\": \"Student@123\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/auth/login",
@@ -125,7 +125,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"faculty@portal.edu\",\n  \"password\": \"Faculty@123\"\n}"
+              "raw": "{\n  \"regNo\": \"FAC001\",\n  \"password\": \"Faculty@123\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/auth/login",

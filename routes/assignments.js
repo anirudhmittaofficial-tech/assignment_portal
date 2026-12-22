@@ -35,7 +35,7 @@ router.get('/submissions/me', authorize('student'), getMySubmissions);
 router.get('/submissions/:submissionId', validateObjectId('submissionId'), getSubmissionById);
 router.patch(
   '/submissions/:submissionId/grade',
-  authorize('faculty', 'admin'),
+  authorize('faculty'),
   validateObjectId('submissionId'),
   validateGradeSubmission,
   gradeSubmission
@@ -45,23 +45,23 @@ router.patch(
 router
   .route('/')
   .get(getAssignments)
-  .post(authorize('faculty', 'admin'), validateCreateAssignment, createAssignment);
+  .post(authorize('faculty'), validateCreateAssignment, createAssignment);
 
 router
   .route('/:id')
   .get(validateObjectId('id'), getAssignmentById)
   .put(
-    authorize('faculty', 'admin'),
+    authorize('faculty'),
     validateObjectId('id'),
     validateUpdateAssignment,
     updateAssignment
   )
-  .delete(authorize('faculty', 'admin'), validateObjectId('id'), deleteAssignment);
+  .delete(authorize('faculty'), validateObjectId('id'), deleteAssignment);
 
 // Nested assignment submissions (Role 4)
 router
   .route('/:id/submissions')
-  .get(validateObjectId('id'), getSubmissionsForAssignment)
+  .get(authorize('faculty'), validateObjectId('id'), getSubmissionsForAssignment)
   .post(
     authorize('student'),
     validateObjectId('id'),
