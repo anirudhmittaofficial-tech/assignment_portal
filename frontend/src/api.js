@@ -1,4 +1,9 @@
-const API_BASE = import.meta.env.VITE_API_URL || '/api';
+const RAW_API_URL = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const API_BASE = RAW_API_URL
+  ? RAW_API_URL.endsWith('/api')
+    ? RAW_API_URL
+    : `${RAW_API_URL}/api`
+  : '/api';
 const API_ORIGIN = API_BASE.startsWith('http') ? new URL(API_BASE).origin : '';
 
 export function resolveFileUrl(fileUrl) {
