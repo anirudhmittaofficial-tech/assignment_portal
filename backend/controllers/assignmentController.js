@@ -19,6 +19,9 @@ const getAssignments = async (req, res, next) => {
     if (req.query.status) {
       filter.status = req.query.status;
     }
+    if (req.user.role === 'faculty') {
+      filter.createdBy = req.user._id;
+    }
 
     const assignments = await Assignment.find(filter)
       .populate('createdBy', 'name regNo role')
@@ -49,6 +52,13 @@ const getAssignmentById = async (req, res, next) => {
       return next(new AppError('Assignment not found', 404));
     }
 
+    if (
+      req.user.role === 'faculty' &&
+      assignment.createdBy._id.toString() !== req.user._id.toString()
+    ) {
+      return next(new AppError('Forbidden: you can only view your own assignments', 403));
+    }
+
     res.status(200).json({
       success: true,
       assignment,
@@ -64,11 +74,12 @@ const getAssignmentById = async (req, res, next) => {
  */
 const createAssignment = async (req, res, next) => {
   try {
-    const { title, description, deadline, maxScore, status } = req.body;
+    const { title, description, subject, deadline, maxScore, status } = req.body;
 
     const assignment = await Assignment.create({
       title,
       description,
+      subject: (subject && subject.trim()) || req.user.subject || 'General',
       deadline,
       maxScore,
       status,
@@ -99,7 +110,7 @@ const updateAssignment = async (req, res, next) => {
 
     ensureCanModifyAssignment(existing, req.user);
 
-    const allowedFields = ['title', 'description', 'deadline', 'maxScore', 'status'];
+    const allowedFields = ['title', 'description', 'subject', 'deadline', 'maxScore', 'status'];
     const updates = {};
     for (const field of allowedFields) {
       if (req.body[field] !== undefined) {
@@ -132,6 +143,13 @@ const deleteAssignment = async (req, res, next) => {
       return next(new AppError('Assignment not found', 404));
     }
 
+    if (
+      req.user.role === 'faculty' &&
+      assignment.createdBy._id.toString() !== req.user._id.toString()
+    ) {
+      return next(new AppError('Forbidden: you can only view your own assignments', 403));
+    }
+
     ensureCanModifyAssignment(assignment, req.user);
 
     await Submission.deleteMany({ assignment: assignment._id });
@@ -146,10 +164,39 @@ const deleteAssignment = async (req, res, next) => {
   }
 };
 
+/**
+ * Role 4 & 5: Publish evaluated grades for an assignment (creator faculty only).
+ * PATCH /api/assignments/:id/publish
+ */
+const publishAssignmentResults = async (req, res, next) => {
+  try {
+    const existing = await Assignment.findById(req.params.id);
+    if (!existing) {
+      return next(new AppError('Assignment not found', 404));
+    }
+
+    ensureCanModifyAssignment(existing, req.user);
+
+    const assignment = await Assignment.findByIdAndUpdate(
+      req.params.id,
+      { resultsPublished: true },
+      { new: true, runValidators: true }
+    ).populate('createdBy', 'name regNo role');
+
+    res.status(200).json({
+      success: true,
+      assignment,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getAssignments,
   getAssignmentById,
   createAssignment,
   updateAssignment,
   deleteAssignment,
+  publishAssignmentResults,
 };

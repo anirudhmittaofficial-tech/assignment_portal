@@ -85,6 +85,11 @@ const validateCreateAssignment = [
     .withMessage('Description is required')
     .isLength({ max: 5000 })
     .withMessage('Description cannot exceed 5000 characters'),
+  body('subject')
+    .optional()
+    .trim()
+    .isLength({ max: 100 })
+    .withMessage('Subject cannot exceed 100 characters'),
   body('deadline')
     .notEmpty()
     .withMessage('Deadline is required')
@@ -114,6 +119,11 @@ const validateUpdateAssignment = [
     .withMessage('Description cannot be empty')
     .isLength({ max: 5000 })
     .withMessage('Description cannot exceed 5000 characters'),
+  body('subject')
+    .optional()
+    .trim()
+    .isLength({ max: 100 })
+    .withMessage('Subject cannot exceed 100 characters'),
   body('deadline')
     .optional()
     .isISO8601()
@@ -131,9 +141,8 @@ const validateUpdateAssignment = [
 
 const validateCreateSubmission = [
   body('content')
+    .optional()
     .trim()
-    .notEmpty()
-    .withMessage('Submission content is required')
     .isLength({ max: 10000 })
     .withMessage('Content cannot exceed 10000 characters'),
   body('fileUrl')
@@ -141,6 +150,14 @@ const validateCreateSubmission = [
     .trim()
     .isURL({ require_protocol: true })
     .withMessage('fileUrl must be a valid URL including protocol (http/https)'),
+  body().custom((value, { req }) => {
+    const hasContent = typeof value.content === 'string' && value.content.trim().length > 0;
+    const hasFile = Boolean(req.file);
+    if (!hasContent && !hasFile) {
+      throw new Error('Submission content or file upload is required');
+    }
+    return true;
+  }),
   handleValidationErrors,
 ];
 

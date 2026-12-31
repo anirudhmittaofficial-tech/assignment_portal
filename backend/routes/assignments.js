@@ -5,6 +5,7 @@ const {
   createAssignment,
   updateAssignment,
   deleteAssignment,
+  publishAssignmentResults,
 } = require('../controllers/assignmentController');
 const {
   submitAssignment,
@@ -15,6 +16,7 @@ const {
 } = require('../controllers/submissionController');
 const protect = require('../middleware/auth');
 const authorize = require('../middleware/authorize');
+const upload = require('../middleware/upload');
 const {
   validateObjectId,
   validateCreateAssignment,
@@ -58,6 +60,13 @@ router
   )
   .delete(authorize('faculty'), validateObjectId('id'), deleteAssignment);
 
+router.patch(
+  '/:id/publish',
+  authorize('faculty'),
+  validateObjectId('id'),
+  publishAssignmentResults
+);
+
 // Nested assignment submissions (Role 4)
 router
   .route('/:id/submissions')
@@ -65,6 +74,7 @@ router
   .post(
     authorize('student'),
     validateObjectId('id'),
+    upload.single('file'),
     validateCreateSubmission,
     submitAssignment
   );

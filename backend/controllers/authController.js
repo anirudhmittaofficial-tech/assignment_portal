@@ -12,6 +12,7 @@ const formatUser = (user) => ({
   name: user.name,
   regNo: user.regNo,
   role: user.role,
+  subject: user.subject || '',
   createdAt: user.createdAt,
 });
 

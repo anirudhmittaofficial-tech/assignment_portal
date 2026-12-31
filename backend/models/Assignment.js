@@ -17,6 +17,12 @@ const assignmentSchema = new mongoose.Schema(
       trim: true,
       maxlength: [5000, 'Description cannot exceed 5000 characters'],
     },
+    subject: {
+      type: String,
+      trim: true,
+      maxlength: [100, 'Subject cannot exceed 100 characters'],
+      default: 'General',
+    },
     deadline: {
       type: Date,
       required: [true, 'Deadline is required'],
@@ -34,6 +40,10 @@ const assignmentSchema = new mongoose.Schema(
         message: 'Status must be open or closed',
       },
       default: 'open',
+    },
+    resultsPublished: {
+      type: Boolean,
+      default: false,
     },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,

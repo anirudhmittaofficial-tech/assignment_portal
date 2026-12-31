@@ -22,6 +22,11 @@ const submitAssignment = async (req, res, next) => {
       return next(new AppError('Submission deadline has passed', 403));
     }
 
+    const content =
+      (req.body.content && req.body.content.trim()) ||
+      (req.file ? `Uploaded file: ${req.file.originalname}` : '');
+    const fileUrl = req.file ? `/uploads/${req.file.filename}` : req.body.fileUrl;
+
     const result = await Submission.findOneAndUpdate(
       {
         assignment: assignment._id,
@@ -29,8 +34,8 @@ const submitAssignment = async (req, res, next) => {
       },
       {
         $set: {
-          content: req.body.content,
-          fileUrl: req.body.fileUrl,
+          content,
+          fileUrl,
           status: 'submitted',
           submittedAt: now,
         },
@@ -74,6 +79,12 @@ const getSubmissionsForAssignment = async (req, res, next) => {
       return next(new AppError('Assignment not found', 404));
     }
 
+    if (assignment.createdBy.toString() !== req.user._id.toString()) {
+      return next(
+        new AppError('Forbidden: you can only view submissions for your own assignments', 403)
+      );
+    }
+
     const submissions = await Submission.find({ assignment: assignment._id })
       .populate('student', 'name regNo')
       .populate('gradedBy', 'name regNo')
@@ -89,6 +100,18 @@ const getSubmissionsForAssignment = async (req, res, next) => {
   }
 };
 
+const maskUnpublishedForStudent = (submission) => {
+  const obj = submission.toObject();
+  if (obj.status === 'graded' && !obj.assignment?.resultsPublished) {
+    obj.status = 'submitted';
+    obj.score = null;
+    obj.feedback = '';
+    obj.gradedBy = null;
+    obj.gradedAt = null;
+  }
+  return obj;
+};
+
 /**
  * Role 4: Student views all of their own submissions across assignments.
  * GET /api/assignments/submissions/me
@@ -96,14 +119,16 @@ const getSubmissionsForAssignment = async (req, res, next) => {
 const getMySubmissions = async (req, res, next) => {
   try {
     const submissions = await Submission.find({ student: req.user._id })
-      .populate('assignment', 'title deadline maxScore status')
+      .populate('assignment', 'title deadline maxScore status resultsPublished')
       .populate('gradedBy', 'name regNo')
       .sort({ submittedAt: -1 });
 
+    const sanitized = submissions.map(maskUnpublishedForStudent);
+
     res.status(200).json({
       success: true,
-      count: submissions.length,
-      submissions,
+      count: sanitized.length,
+      submissions: sanitized,
     });
   } catch (err) {
     next(err);
@@ -117,7 +142,7 @@ const getMySubmissions = async (req, res, next) => {
 const getSubmissionById = async (req, res, next) => {
   try {
     const submission = await Submission.findById(req.params.submissionId)
-      .populate('assignment', 'title deadline maxScore status')
+      .populate('assignment', 'title deadline maxScore status resultsPublished')
       .populate('student', 'name regNo')
       .populate('gradedBy', 'name regNo');
 
@@ -130,9 +155,12 @@ const getSubmissionById = async (req, res, next) => {
       return next(new AppError('Forbidden: you can only view your own submissions', 403));
     }
 
+    const result =
+      req.user.role === 'student' ? maskUnpublishedForStudent(submission) : submission;
+
     res.status(200).json({
       success: true,
-      submission,
+      submission: result,
     });
   } catch (err) {
     next(err);
