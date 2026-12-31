@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, getStoredToken, setStoredToken } from './api';
+import { api, getStoredToken, resolveFileUrl, setStoredToken } from './api';
 import AuthForm from './components/AuthForm';
 import AssignmentModal from './components/AssignmentModal';
 import {
@@ -447,7 +447,7 @@ export default function App() {
                           <td>{formatShortDate(s.submittedAt)}</td>
                           <td>
                             {s.fileUrl ? (
-                              <a href={s.fileUrl} target="_blank" rel="noreferrer">
+                              <a href={resolveFileUrl(s.fileUrl)} target="_blank" rel="noreferrer">
                                 View File
                               </a>
                             ) : (

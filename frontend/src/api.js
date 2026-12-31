@@ -1,4 +1,13 @@
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
+const API_ORIGIN = API_BASE.startsWith('http') ? new URL(API_BASE).origin : '';
+
+export function resolveFileUrl(fileUrl) {
+  if (!fileUrl) return '';
+  if (fileUrl.startsWith('http://') || fileUrl.startsWith('https://')) {
+    return fileUrl;
+  }
+  return `${API_ORIGIN}${fileUrl}`;
+}
 
 export function getStoredToken() {
   return localStorage.getItem('sp_token') || '';

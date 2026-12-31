@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from '../api';
+import { api, resolveFileUrl } from '../api';
 
 export function SubmitWorkModal({ assignment, existingSubmission, onClose, onSubmitted }) {
   const [content, setContent] = useState(existingSubmission?.content || '');
@@ -79,7 +79,7 @@ export function SubmitWorkModal({ assignment, existingSubmission, onClose, onSub
           {existingSubmission?.fileUrl && !file && (
             <p className="muted" style={{ marginTop: 0 }}>
               Current file:{' '}
-              <a href={existingSubmission.fileUrl} target="_blank" rel="noreferrer">
+              <a href={resolveFileUrl(existingSubmission.fileUrl)} target="_blank" rel="noreferrer">
                 {existingSubmission.fileUrl}
               </a>
             </p>
@@ -153,7 +153,7 @@ export function ViewSubmissionModal({ assignment, submission, onClose }) {
           <p style={{ margin: 0 }}>{submission.content}</p>
           {submission.fileUrl && (
             <p style={{ margin: '10px 0 0' }}>
-              <a href={submission.fileUrl} target="_blank" rel="noreferrer">
+              <a href={resolveFileUrl(submission.fileUrl)} target="_blank" rel="noreferrer">
                 Open Submitted File
               </a>
             </p>
@@ -316,7 +316,7 @@ export function FacultySubmissionsModal({ assignment, onClose, onPublished }) {
                   {s.fileUrl && (
                     <p className="muted" style={{ margin: '4px 0' }}>
                       Attachment:{' '}
-                      <a href={s.fileUrl} target="_blank" rel="noreferrer">
+                      <a href={resolveFileUrl(s.fileUrl)} target="_blank" rel="noreferrer">
                         Open Submitted File
                       </a>
                     </p>
